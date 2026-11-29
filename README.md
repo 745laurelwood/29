@@ -1,6 +1,19 @@
+<img src="public/icon.svg" alt="29 logo" width="80" height="80" />
+
 # 29
 
 A web-based version of **29**, the classic 4-player partnership trick-taking card game. Play against AI opponents or with friends in a shared room.
+
+To play with friends, the host copies the full room invitation and sends it to
+the other players. Paste the invitation into **Room invitation** to join; a bare
+room code is insufficient. Invitations pin the host's public key, so share them
+through a channel where you know who sent them.
+
+Multiplayer messages are encrypted separately between the host and each player
+or spectator. Players receive their own hand; other hands and the undealt deck
+stay with the host. Spectators receive public cards only. The host is trusted to
+run the game and knows the full deal. Reconnecting uses the identity saved in
+this browser; rooms saved before this connection format require a new invitation.
 
 ## Rules
 
@@ -97,6 +110,10 @@ That ±1 is then scaled by the stakes:
 At any point during play, a side may give up the round. It takes **both** of them: one player's offer stands until their partner matches it, and can be withdrawn until then, so nobody can hand the round away alone.
 
 The round is then scored as a loss for the side that gave up, at whatever stake was already agreed. A doubled round given up still costs double. No sweep bonus applies, since nobody swept anything.
+
+A computer partner says that it wants to play on while the contract is still
+live. The offer stays withdrawable, and the computer can agree later once its
+side's loss is decided by the captured points.
 
 A team wins the match by reaching **±6 game points**.
 

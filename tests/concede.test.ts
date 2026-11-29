@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { gameReducer, INITIAL_STATE, Action } from '../gameReducer';
 import { GameState, Suit } from '../types';
 import { MIN_BID } from '../rules';
+import { getPlayableCards, cardPoints, getBotConcedeResponse } from '../utils/gameLogic';
 
 const run = (state: GameState, ...actions: Action[]): GameState =>
   actions.reduce(gameReducer, state);
@@ -26,7 +27,7 @@ function inPlay(): GameState {
     { type: 'PASS_BID', payload: { playerIndex: 1 } },
     { type: 'PASS_BID', payload: { playerIndex: 2 } },
     { type: 'PASS_BID', payload: { playerIndex: 3 } },
-    { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } },
+    { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } },
     ...DEFENDERS.map(i => ({ type: 'DECLINE_DOUBLE' as const, payload: { playerIndex: i } })),
   );
 }
@@ -34,6 +35,14 @@ function inPlay(): GameState {
 const concede = (i: number): Action => ({ type: 'TOGGLE_CONCEDE', payload: { playerIndex: i } });
 
 describe('offering to give up', () => {
+  it('shows a computer partner’s live-round refusal instead of waiting indefinitely', () => {
+    for (const offerer of [BIDDER, DEFENDERS[0]]) {
+      const offered = gameReducer(inPlay(), concede(offerer));
+      expect(getBotConcedeResponse(offered, offerer)).toContain('wants to play on');
+      expect(offered.concedeVotes).toEqual([offerer]);
+      expect(getBotConcedeResponse(gameReducer(offered, concede(offerer)), offerer)).toBeNull();
+    }
+  });
   it('does nothing on its own', () => {
     const state = gameReducer(inPlay(), concede(BIDDER));
     expect(state.gamePhase).toBe('PLAYING');
@@ -67,6 +76,36 @@ describe('offering to give up', () => {
 });
 
 describe('a side giving up', () => {
+  it('does not award the last-trick bonus after an early concession', () => {
+    let state = inPlay();
+    for (let move = 0; move < 4; move++) {
+      const playerIndex = state.currentTurn;
+      const cardId = getPlayableCards(state.players[playerIndex].hand, state.ledSuit)[0].id;
+      state = gameReducer(state, { type: 'PLAY_CARD', payload: { playerIndex, cardId } });
+    }
+    state = gameReducer(state, { type: 'COMPLETE_TRICK' });
+    const captured = [0, 1].map(team => cardPoints(state.players.filter(p => p.team === team).flatMap(p => p.capturedCards)));
+    const scored = run(state, concede(DEFENDERS[0]), concede(DEFENDERS[1]));
+    expect(scored.roundScores).toEqual({ team0: captured[0], team1: captured[1] });
+    expect(scored.totalScores.team0).toBe(1);
+  });
+
+  it('awards the bonus to the eighth trick’s winner after normal play', () => {
+    let state = inPlay();
+    for (let trick = 0; trick < 8; trick++) {
+      for (let move = 0; move < 4; move++) {
+        const playerIndex = state.currentTurn;
+        const cardId = getPlayableCards(state.players[playerIndex].hand, state.ledSuit)[0].id;
+        state = gameReducer(state, { type: 'PLAY_CARD', payload: { playerIndex, cardId } });
+      }
+      state = gameReducer(state, { type: 'COMPLETE_TRICK' });
+    }
+    const team = state.players[state.lastTrickWinner].team;
+    const captured = cardPoints(state.players.filter(p => p.team === team).flatMap(p => p.capturedCards));
+    const scored = gameReducer(state, { type: 'END_ROUND' });
+    expect(team === 0 ? scored.roundScores.team0 : scored.roundScores.team1).toBe(captured + 1);
+    expect(scored.roundScores.team0 + scored.roundScores.team1).toBe(29);
+  });
   it('hands the round to the opponents when the bidding side gives up', () => {
     const state = run(inPlay(), concede(BIDDER), concede(PARTNER));
     expect(state.gamePhase).toBe('ROUND_OVER');
@@ -96,7 +135,7 @@ describe('a side giving up', () => {
       { type: 'PASS_BID', payload: { playerIndex: 1 } },
       { type: 'PASS_BID', payload: { playerIndex: 2 } },
       { type: 'PASS_BID', payload: { playerIndex: 3 } },
-      { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } },
+      { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } },
       { type: 'DOUBLE', payload: { playerIndex: DEFENDERS[0] } },
       { type: 'REDOUBLE', payload: { playerIndex: BIDDER } },
       concede(BIDDER),

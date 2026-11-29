@@ -13,7 +13,7 @@ export const DesktopView: React.FC = () => {
     topPlayer, leftPlayer, rightPlayer, bottomPlayer,
     revealPhase,
     canRevealTrump, mustRevealTrump, executeRevealTrump,
-    canConcede, iOfferedToConcede, partnerOfferedToConcede, executeToggleConcede,
+    canConcede, iOfferedToConcede, partnerOfferedToConcede, botConcedeResponse, executeToggleConcede,
     chatUnread, markChatRead, sendChat,
   } = useGame();
 
@@ -48,6 +48,7 @@ export const DesktopView: React.FC = () => {
               offered={iOfferedToConcede}
               partnerOffered={partnerOfferedToConcede}
               partnerName={partner?.name}
+              botResponse={botConcedeResponse}
               onToggle={executeToggleConcede}
             />
           </div>

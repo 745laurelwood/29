@@ -394,20 +394,21 @@ export function BiddingControls({
  * partner matches it.
  */
 export function ConcedeControl({
-  offered, partnerOffered, partnerName, onToggle,
+  offered, partnerOffered, partnerName, botResponse, onToggle,
 }: {
   offered: boolean;
   partnerOffered: boolean;
   partnerName?: string;
+  botResponse?: string | null;
   onToggle: () => void;
 }) {
   const label = offered
-    ? (partnerName ? `Waiting for ${partnerName}` : 'Offered — waiting')
+    ? (botResponse || (partnerName ? `Waiting for ${partnerName}` : 'Offered — waiting'))
     : partnerOffered
       ? `Agree to give up`
       : 'Give up';
   const title = offered
-    ? 'You have offered to give up this round. Click to take it back.'
+    ? (botResponse ? 'Your partner wants to play on. Your offer still stands; click to take it back.' : 'You have offered to give up this round. Click to take it back.')
     : partnerOffered
       ? 'Your partner has offered to give up. Agreeing ends the round and the opponents take it.'
       : 'Offer to give up the round. It only counts once your partner agrees too.';

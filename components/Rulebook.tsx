@@ -147,8 +147,9 @@ export const Rulebook: React.FC<RulebookProps> = ({ onClose }) => {
           <h2 className="font-display text-xl sm:text-2xl mb-3" style={{ color: 'var(--fg)' }}>Bidding</h2>
           <p className="mb-3" style={{ color: 'var(--fg-soft)' }}>
             Starting with the player to the dealer's left, each player in turn either passes or makes a
-            bid. Bids are numbers from <strong>{MIN_BID}</strong> to <strong>{MAX_BID}</strong>. Each new bid must strictly exceed
-            the previous high bid. A pass is permanent — the player takes no further part in the auction.
+            bid. Bids are numbers from <strong>{MIN_BID}</strong> to <strong>{MAX_BID}</strong>. A new challenger must raise.
+            The player they outbid may match or raise, retaining that priority while the two contest
+            until one passes. A pass is permanent — the player takes no further part in the auction.
           </p>
           <p style={{ color: 'var(--fg-soft)' }}>
             If everyone passes, the dealer is assigned a default bid of <strong>{MIN_BID}</strong> and chooses trump. The

@@ -1,7 +1,7 @@
 import { Card, GameState, Suit, TrickPlay } from '../types';
 import {
   getTrickStrength, getPointsForCard,
-  LAST_TRICK_POINT, NUM_TRICKS, TOTAL_ROUND_POINTS,
+  LAST_TRICK_POINT, NUM_PLAYERS, NUM_TRICKS, TOTAL_ROUND_POINTS,
 } from '../rules';
 
 /**
@@ -58,6 +58,19 @@ export const getPlayableCardsHidingTrump = (
 
 export const canFollowSuit = (hand: Card[], suit: Suit): boolean =>
   hand.some(c => c.suit === suit);
+
+/** Only the current player may ask while void, or to free a forced seventh card. */
+export const canRevealTrump = (state: GameState, playerIndex: number): boolean => {
+  // A redacted client knows trump is set in PLAYING without knowing its suit.
+  if (state.gamePhase !== 'PLAYING' || state.trumpRevealed) return false;
+  if (state.currentTurn !== playerIndex || state.currentTrick.length >= NUM_PLAYERS) return false;
+  const player = state.players[playerIndex];
+  if (!player || player.hand.length === 0) return false;
+  if (state.ledSuit && !canFollowSuit(player.hand, state.ledSuit)) return true;
+  return !!state.seventhCardId && getPlayableCardsHidingTrump(
+    player.hand, state.ledSuit, false, state.trumpSuit, state.seventhCardId,
+  ).length === 0;
+};
 
 /**
  * Determines the winner of a completed trick.
@@ -128,4 +141,16 @@ export function bidderAlreadyHome(state: GameState): boolean {
     .filter(p => p.team === bidderTeam)
     .reduce((sum, p) => sum + cardPoints(p.capturedCards), 0);
   return bidderPoints >= state.bidValue + state.bidAdjustment;
+}
+
+/** A live-round bot refuses now; the standing offer can still be accepted later. */
+export function getBotConcedeResponse(state: GameState, offerer: number): string | null {
+  if (state.gamePhase !== 'PLAYING' || !state.concedeVotes.includes(offerer) || state.bidWinner < 0) return null;
+  const player = state.players[offerer];
+  const partner = player && state.players.find(p => p.team === player.team && p.id !== offerer);
+  if (!partner || partner.isHuman || state.concedeVotes.includes(partner.id)) return null;
+  const bidder = state.players[state.bidWinner];
+  if (!bidder) return null;
+  const decided = partner.team === bidder.team ? !bidderCanStillMakeIt(state) : bidderAlreadyHome(state);
+  return decided ? null : `${partner.name} wants to play on`;
 }

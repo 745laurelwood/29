@@ -122,7 +122,7 @@ export const MobileView: React.FC = () => {
     revealPhase,
     canRevealTrump, mustRevealTrump, executeRevealTrump,
     myHiddenTrumpCardId,
-    canConcede, iOfferedToConcede, partnerOfferedToConcede, executeToggleConcede,
+    canConcede, iOfferedToConcede, partnerOfferedToConcede, botConcedeResponse, executeToggleConcede,
   } = useGame();
 
   // Spectators don't get chat, captures pop-overs, or any interactive surface.
@@ -325,7 +325,7 @@ export const MobileView: React.FC = () => {
                   className="m-hud-btn"
                   onClick={executeToggleConcede}
                   title={iOfferedToConcede
-                    ? 'You have offered to give up this round. Tap to take it back.'
+                    ? (botConcedeResponse || 'You have offered to give up this round. Tap to take it back.')
                     : partnerOfferedToConcede
                       ? 'Your partner has offered to give up. Agreeing ends the round.'
                       : 'Offer to give up the round. It only counts once your partner agrees too.'}
@@ -343,6 +343,12 @@ export const MobileView: React.FC = () => {
             )}
           </div>
         </header>
+
+        {botConcedeResponse && (
+          <div role="status" className="px-3 py-2 text-center text-xs" style={{ color: 'var(--fg-soft)' }}>
+            {botConcedeResponse}. Your offer still stands; tap the flag to take it back.
+          </div>
+        )}
 
         <section className="m-opps">
           {oppIndices.map(i => {

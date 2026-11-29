@@ -1,6 +1,6 @@
 import { Card, ChatMessage, GameState, Player, Spectator, Suit, CompletedTrick } from './types';
 import { cardFromId, createDeck, shuffleDeck } from './utils/deck';
-import { getTrickWinner, cardPoints } from './utils/gameLogic';
+import { getTrickWinner, cardPoints, getPlayableCardsHidingTrump, canRevealTrump } from './utils/gameLogic';
 import {
   getRankLabel,
   SUIT_SYMBOLS, MAX_LOG_ENTRIES, CHAT_MAX_HISTORY, EMPTY_SLOT_NAME, pickBotNames,
@@ -25,7 +25,7 @@ export type Action =
   | { type: 'START_ROUND' }
   | { type: 'PLACE_BID'; payload: { playerIndex: number; amount: number } }
   | { type: 'PASS_BID'; payload: { playerIndex: number } }
-  | { type: 'CHOOSE_TRUMP'; payload: { suit: Suit } }
+  | { type: 'CHOOSE_TRUMP'; payload: { playerIndex: number; suit: Suit } }
   | { type: 'DECLARE_SEVENTH_CARD'; payload: { playerIndex: number } }
   | { type: 'DOUBLE'; payload: { playerIndex: number } }
   | { type: 'DECLINE_DOUBLE'; payload: { playerIndex: number } }
@@ -428,12 +428,16 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     }
 
     case 'CHOOSE_TRUMP': {
+      const { playerIndex, suit } = action.payload;
       if (state.gamePhase !== 'CHOOSING_TRUMP') return state;
       if (state.bidWinner < 0) return state;
+      if (playerIndex !== state.bidWinner) return state;
+      if (!Object.values(Suit).includes(suit)) return state;
       const chooser = state.players[state.bidWinner];
+      if (!chooser) return state;
       return openStakesWindow({
         ...state,
-        trumpSuit: action.payload.suit,
+        trumpSuit: suit,
         trumpChooser: state.bidWinner,
         gameLog: logPush(state.gameLog, `${chooser.name} chose trump`),
       });
@@ -505,6 +509,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       const { playerIndex } = action.payload;
       if (state.gamePhase !== 'REDOUBLING') return state;
       if (state.redoubledBy >= 0) return state;
+      if (state.redoubleDeclinedBy.includes(playerIndex)) return state;
       const actor = state.players[playerIndex];
       const bidder = state.players[state.bidWinner];
       if (!actor || !bidder) return state;
@@ -543,21 +548,20 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       if (state.gamePhase !== 'PLAYING') return state;
       if (state.currentTurn !== playerIndex) return state;
       const player = state.players[playerIndex];
+      if (!player) return state;
       const card = player.hand.find(c => c.id === cardId);
       if (!card) return state;
       if (state.currentTrick.length >= NUM_PLAYERS) return state;
+      // Royals must be decided at the reveal, before anyone sees another play.
+      if (state.trumpRevealed && !state.royalsResolved) return state;
 
-      // The seventh card is a face-down trump — it can't hit the table while
-      // trump is still secret. The holder must REVEAL_TRUMP first, which is
-      // always available to them in this phase, so this can't strand anyone.
-      if (!state.trumpRevealed && state.seventhCardId === cardId) return state;
-
-      // Enforce follow-suit if possible.
+      const legal = getPlayableCardsHidingTrump(
+        player.hand, state.ledSuit,
+        state.trumpRevealed && state.revealerIndex === playerIndex,
+        state.trumpSuit, state.trumpRevealed ? null : state.seventhCardId,
+      );
+      if (!legal.some(c => c.id === cardId)) return state;
       const leadingTrick = state.currentTrick.length === 0;
-      if (!leadingTrick && state.ledSuit) {
-        const canFollow = player.hand.some(c => c.suit === state.ledSuit);
-        if (canFollow && card.suit !== state.ledSuit) return state;
-      }
 
       const newHand = player.hand.filter(c => c.id !== cardId);
       const newPlayers = [...state.players];
@@ -587,9 +591,8 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     }
 
     case 'REVEAL_TRUMP': {
-      if (state.gamePhase !== 'PLAYING') return state;
-      if (state.trumpRevealed) return state;
       if (!state.trumpSuit) return state;
+      if (!canRevealTrump(state, action.payload.playerIndex)) return state;
       const asker = state.players[action.payload.playerIndex];
       const suitName = SUIT_NAMES[state.trumpSuit];
       // A named trump reveals only the suit. A seventh card is turned face up,
@@ -601,6 +604,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         trumpRevealed: true,
         revealedAtTrick: state.completedTricks.length, // current trick index
         revealerIndex: action.payload.playerIndex,
+        royalsResolved: !state.players.some(p => hasRoyals(p.hand, state.trumpSuit!)),
         gameLog: logPush(state.gameLog, `${asker?.name ?? 'Someone'} revealed trump as ${what}`),
       };
     }
@@ -608,6 +612,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     case 'DECLARE_ROYALS': {
       if (state.gamePhase !== 'PLAYING') return state;
       if (state.royalsDeclared) return state;
+      if (state.royalsResolved) return state;
       if (!state.trumpSuit || !state.trumpRevealed) return state;
       const { playerIndex } = action.payload;
       const player = state.players[playerIndex];
@@ -861,7 +866,7 @@ function endRound(state: GameState): GameState {
 
   // Last-trick bonus
   const lastWinnerIdx = state.lastTrickWinner;
-  if (lastWinnerIdx >= 0) {
+  if (lastWinnerIdx >= 0 && state.completedTricks.length === NUM_TRICKS) {
     const lastTeam = state.players[lastWinnerIdx].team;
     teamCardPoints[lastTeam] += LAST_TRICK_POINT;
   }
