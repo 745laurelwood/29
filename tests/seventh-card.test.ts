@@ -35,6 +35,15 @@ function inPlayOnSeventhCard(): GameState {
   );
 }
 
+/** A seventh-card holder on their last card must reveal, even when leading. */
+function forceSeventhReveal(state: GameState): GameState {
+  const seventh = cardFromId(state.seventhCardId)!;
+  return gameReducer({
+    ...state,
+    players: state.players.map(p => p.id === BIDDER ? { ...p, hand: [seventh] } : p),
+  }, { type: 'REVEAL_TRUMP', payload: { playerIndex: BIDDER } });
+}
+
 describe('cardFromId', () => {
   it('rebuilds a card without needing the hand it sits in', () => {
     const state = inPlayOnSeventhCard();
@@ -55,7 +64,7 @@ describe('revealing trump', () => {
   it('names the seventh card in the log, so every player learns which card it was', () => {
     const state = inPlayOnSeventhCard();
     const seventh = state.players[BIDDER].hand[SEVENTH_CARD_INDEX];
-    const revealed = gameReducer(state, { type: 'REVEAL_TRUMP', payload: { playerIndex: DEFENDERS[0] } });
+    const revealed = forceSeventhReveal(state);
 
     const line = revealed.gameLog[revealed.gameLog.length - 1];
     expect(line).toContain('seventh card');
@@ -74,16 +83,24 @@ describe('revealing trump', () => {
       { type: 'PASS_BID', payload: { playerIndex: 1 } },
       { type: 'PASS_BID', payload: { playerIndex: 2 } },
       { type: 'PASS_BID', payload: { playerIndex: 3 } },
-      { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } },
+      { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } },
       ...DEFENDERS.map(i => ({ type: 'DECLINE_DOUBLE' as const, payload: { playerIndex: i } })),
     );
-    const revealed = gameReducer(state, { type: 'REVEAL_TRUMP', payload: { playerIndex: DEFENDERS[0] } });
+    // Fix a legal ask: seat 0 leads hearts and seat 1 is void in hearts.
+    const awaitingReveal: GameState = {
+      ...state,
+      currentTurn: DEFENDERS[0], ledSuit: Suit.Hearts,
+      currentTrick: [{ playerIndex: BIDDER, card: cardFromId('H-7')! }],
+      players: state.players.map(p => p.id === DEFENDERS[0] ? { ...p, hand: [cardFromId('C-7')!] } : p),
+    };
+    const revealed = gameReducer(awaitingReveal, { type: 'REVEAL_TRUMP', payload: { playerIndex: DEFENDERS[0] } });
+    expect(revealed.trumpRevealed).toBe(true);
     expect(revealed.gameLog[revealed.gameLog.length - 1]).not.toContain('seventh card');
   });
 
   it('keeps the seventh card identifiable after the reveal', () => {
     const state = inPlayOnSeventhCard();
-    const revealed = gameReducer(state, { type: 'REVEAL_TRUMP', payload: { playerIndex: DEFENDERS[0] } });
+    const revealed = forceSeventhReveal(state);
     // The id survives the reveal, which is what the hands render against.
     expect(revealed.trumpRevealed).toBe(true);
     expect(revealed.seventhCardId).toBe(state.seventhCardId);

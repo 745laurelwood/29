@@ -26,7 +26,7 @@ function inPlay(): GameState {
     { type: 'PASS_BID', payload: { playerIndex: 1 } },
     { type: 'PASS_BID', payload: { playerIndex: 2 } },
     { type: 'PASS_BID', payload: { playerIndex: 3 } },
-    { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } },
+    { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } },
     ...DEFENDERS.map(i => ({ type: 'DECLINE_DOUBLE' as const, payload: { playerIndex: i } })),
   );
 }
@@ -96,7 +96,7 @@ describe('a side giving up', () => {
       { type: 'PASS_BID', payload: { playerIndex: 1 } },
       { type: 'PASS_BID', payload: { playerIndex: 2 } },
       { type: 'PASS_BID', payload: { playerIndex: 3 } },
-      { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } },
+      { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } },
       { type: 'DOUBLE', payload: { playerIndex: DEFENDERS[0] } },
       { type: 'REDOUBLE', payload: { playerIndex: BIDDER } },
       concede(BIDDER),

@@ -23,7 +23,7 @@ import { DesktopView } from './views/DesktopView';
 import { Lobby } from './views/Lobby';
 import {
   getPlayableCards, getPlayableCardsHidingTrump, canFollowSuit, getTrickWinner,
-  bidderCanStillMakeIt, bidderAlreadyHome,
+  bidderCanStillMakeIt, bidderAlreadyHome, canRevealTrump as canRevealTrumpForPlayer,
 } from './utils/gameLogic';
 
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
@@ -192,8 +192,8 @@ export default function App() {
     const t = window.setTimeout(() => {
       const trump = stateRef.current.trumpSuit;
       const players = stateRef.current.players;
-      const alreadyDeclared = !!stateRef.current.royalsDeclared;
-      const holder = trump && !alreadyDeclared
+      const alreadyResolved = stateRef.current.royalsResolved;
+      const holder = trump && !alreadyResolved
         ? players.find(p => hasRoyals(p.hand, trump))
         : null;
       if (!holder) { setRevealPhase('idle'); return; }
@@ -903,7 +903,7 @@ export default function App() {
     const hand = chooser.hand;
     const timer = setTimeout(() => {
       const suit = aiChooseTrump(hand);
-      dispatch({ type: 'CHOOSE_TRUMP', payload: { suit } });
+      dispatch({ type: 'CHOOSE_TRUMP', payload: { playerIndex: state.bidWinner, suit } });
       aiThinkingRef.current = false;
     }, AI_TRUMP_DELAY_MS);
     return () => { clearTimeout(timer); aiThinkingRef.current = false; };
@@ -1095,9 +1095,7 @@ export default function App() {
   const canRevealTrump = !!(
     isMyTurnRaw
     && me
-    && !state.trumpRevealed
-    && state.trumpSuit
-    && ((state.ledSuit && !canFollow) || mustRevealTrump)
+    && canRevealTrumpForPlayer(state, myIndex)
   );
 
   // ── Bidding helpers ──
@@ -1215,7 +1213,7 @@ export default function App() {
   // once the double and redouble windows have closed.
   const executeChooseTrump = (suit: Suit) => {
     if (!canChooseTrump) return;
-    handleDispatch({ type: 'CHOOSE_TRUMP', payload: { suit } });
+    handleDispatch({ type: 'CHOOSE_TRUMP', payload: { playerIndex: myIndex, suit } });
   };
 
   const executeDeclareSeventhCard = () => {
@@ -1330,6 +1328,8 @@ export default function App() {
   );
 }
 
+export { aiChooseCard };
+
 // ============================================================
 // AI heuristics
 // ============================================================
@@ -1433,11 +1433,13 @@ function aiChooseCard(
   trickPlays: { playerIndex: number; card: Card }[],
   players: Player[],
   myIndex: number,
-  _bidWinner: number,
+  bidWinner: number,
   _highBidder: number,
   completedTricks: CompletedTrick[] = [],
 ): Card | null {
   if (hand.length === 0) return null;
+  // The host knows the secret suit; only its chooser may use it before reveal.
+  if (!trumpRevealed && myIndex !== bidWinner) trump = null;
   // Plain getPlayableCards, not the hiding-trump variant: bots never call
   // seventh card, so no bot ever holds it. Letting them would also mean giving
   // this function a forced-reveal branch.

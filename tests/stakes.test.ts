@@ -34,7 +34,7 @@ const PARTNER = 2;
 const DEFENDERS = [1, 3] as const;
 
 const namedTrump = (state: GameState): GameState =>
-  gameReducer(state, { type: 'CHOOSE_TRUMP', payload: { suit: Suit.Spades } });
+  gameReducer(state, { type: 'CHOOSE_TRUMP', payload: { playerIndex: BIDDER, suit: Suit.Spades } });
 
 const calledSeventh = (state: GameState): GameState =>
   gameReducer(state, { type: 'DECLARE_SEVENTH_CARD', payload: { playerIndex: BIDDER } });
@@ -179,6 +179,18 @@ describe('the redoubling window', () => {
     const state = gameReducer(doubled(), { type: 'DECLINE_REDOUBLE', payload: { playerIndex: BIDDER } });
     expect(state.gamePhase).toBe('REDOUBLING');
     expect(handSizes(state).every(n => n === HAND_SIZE_INITIAL)).toBe(true);
+  });
+
+  it('gives a declined redoubler no second say, while their partner can still redouble', () => {
+    for (const seat of [BIDDER, PARTNER]) {
+      const declined = gameReducer(doubled(), { type: 'DECLINE_REDOUBLE', payload: { playerIndex: seat } });
+      expect(gameReducer(declined, { type: 'REDOUBLE', payload: { playerIndex: seat } })).toBe(declined);
+      expect(gameReducer(declined, { type: 'DECLINE_REDOUBLE', payload: { playerIndex: seat } })).toBe(declined);
+      const other = seat === BIDDER ? PARTNER : BIDDER;
+      const answered = gameReducer(declined, { type: 'REDOUBLE', payload: { playerIndex: other } });
+      expect(answered.gamePhase).toBe('PLAYING');
+      expect(stake(answered)).toBe(4);
+    }
   });
 
   it('refuses a redouble from a defender', () => {

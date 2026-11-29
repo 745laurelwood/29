@@ -1,7 +1,7 @@
 import { Card, GameState, Suit, TrickPlay } from '../types';
 import {
   getTrickStrength, getPointsForCard,
-  LAST_TRICK_POINT, NUM_TRICKS, TOTAL_ROUND_POINTS,
+  LAST_TRICK_POINT, NUM_PLAYERS, NUM_TRICKS, TOTAL_ROUND_POINTS,
 } from '../rules';
 
 /**
@@ -58,6 +58,18 @@ export const getPlayableCardsHidingTrump = (
 
 export const canFollowSuit = (hand: Card[], suit: Suit): boolean =>
   hand.some(c => c.suit === suit);
+
+/** Only the current player may ask while void, or to free a forced seventh card. */
+export const canRevealTrump = (state: GameState, playerIndex: number): boolean => {
+  if (state.gamePhase !== 'PLAYING' || state.trumpRevealed || !state.trumpSuit) return false;
+  if (state.currentTurn !== playerIndex || state.currentTrick.length >= NUM_PLAYERS) return false;
+  const player = state.players[playerIndex];
+  if (!player || player.hand.length === 0) return false;
+  if (state.ledSuit && !canFollowSuit(player.hand, state.ledSuit)) return true;
+  return !!state.seventhCardId && getPlayableCardsHidingTrump(
+    player.hand, state.ledSuit, false, state.trumpSuit, state.seventhCardId,
+  ).length === 0;
+};
 
 /**
  * Determines the winner of a completed trick.
