@@ -1,3 +1,5 @@
+<img src="public/icon.svg" alt="29 logo" width="80" height="80" />
+
 # 29
 
 A web-based version of **29**, the classic 4-player partnership trick-taking card game. Play against AI opponents or with friends in a shared room.
