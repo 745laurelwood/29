@@ -28,7 +28,7 @@ import { DesktopView } from './views/DesktopView';
 import { Lobby } from './views/Lobby';
 import {
   getPlayableCards, getPlayableCardsHidingTrump, canFollowSuit, getTrickWinner,
-  bidderCanStillMakeIt, bidderAlreadyHome, canRevealTrump as canRevealTrumpForPlayer,
+  bidderCanStillMakeIt, bidderAlreadyHome, getBotConcedeResponse, canRevealTrump as canRevealTrumpForPlayer,
 } from './utils/gameLogic';
 
 const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
@@ -1010,6 +1010,7 @@ export default function App() {
   // has offered, so one player cannot hand the round away on their own.
   const canConcede = !isSpectator && state.gamePhase === 'PLAYING' && !!me;
   const iOfferedToConcede = !!me && state.concedeVotes.includes(myIndex);
+  const botConcedeResponse = getBotConcedeResponse(state, myIndex);
   const partnerOfferedToConcede = !!me && state.players.some(
     p => p.team === me.team && p.id !== myIndex && state.concedeVotes.includes(p.id),
   );
@@ -1147,6 +1148,7 @@ export default function App() {
           setIsMultiplayer(false);
           setMyIndex(0);
           dispatch({ type: 'START_GAME', payload: { playerName: playerName || 'You' } });
+          dispatch({ type: 'START_ROUND' });
         }}
         onStartRound={() => dispatch({ type: 'START_ROUND' })}
         onSetTeam={(playerIndex, team) => handleDispatch({ type: 'SET_PLAYER_TEAM', payload: { playerIndex, team } })}
@@ -1172,7 +1174,7 @@ export default function App() {
     executeDeclareRoyals, executeDeclineRoyals,
     executeRevealTrump, executeToggleConcede,
     canRevealTrump, mustRevealTrump, myHiddenTrumpCardId,
-    canConcede, iOfferedToConcede, partnerOfferedToConcede,
+    canConcede, iOfferedToConcede, partnerOfferedToConcede, botConcedeResponse,
     canBid, canDouble, canRedouble, minBidAmount,
     canChooseTrump, canDeclareRoyals,
     topPlayer, leftPlayer, rightPlayer, bottomPlayer,
@@ -1187,7 +1189,7 @@ export default function App() {
   );
 }
 
-export { aiChooseCard };
+export { aiChooseCard, aiChooseBid };
 
 // ============================================================
 // AI heuristics
@@ -1223,7 +1225,7 @@ function aiChooseBid(
     ? MIN_BID
     : (isReclaimer ? currentBid : currentBid + 1);
   if (minToBid > estimate) return 'PASS';
-  if (Math.random() < 0.15 && minToBid <= estimate - 1) return minToBid;
+  if (Math.random() < 0.15 && minToBid <= estimate - 1) return minToBid + 1;
   return Math.min(MAX_BID, minToBid);
 }
 

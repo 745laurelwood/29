@@ -39,7 +39,9 @@ test('actual App joins, reveals, plays, and resumes through encrypted per-seat M
       const player = createHarness(`Player ${seat}`);
       withHarness(player, () => player.props().setJoinId(invitation));
       await until(() => player.props().joinId === invitation, 'invitation input');
+      if (seat === 1) broker.dropNextHello = 1;
       await withHarness(player, () => player.props().onJoinRoom());
+      if (seat === 1) await clock.advance(10_100); // retry works before the first state snapshot
       await until(() => player.state().players.some(p => p.name === `Player ${seat}`), 'authenticated join');
       players.push(player);
     }
@@ -116,5 +118,32 @@ test('actual App joins, reveals, plays, and resumes through encrypted per-seat M
     assert(broker.packets.length > 0);
     assert(broker.packets.every(({ payload }) => payload.type === 'SECURE_MESSAGE'));
     assert(broker.packets.every(({ topic }) => topic === `nine_game_${roomId}`));
+  } finally { cleanup(); }
+});
+
+test('single player receives a visible bot play-on response and can withdraw its offer', async () => {
+  install(App);
+  try {
+    const host = createHarness('Human');
+    withHarness(host, () => host.props().onStartSinglePlayer());
+    await until(() => host.state().gamePhase === 'BIDDING', 'single-player deal');
+    withHarness(host, () => host.context().executeBid(29));
+    await clock.advance(4500);
+    await until(() => host.state().gamePhase === 'CHOOSING_TRUMP', 'bots pass the high contract');
+    withHarness(host, () => host.context().executeChooseTrump('S'));
+    await clock.advance(3500);
+    if (host.state().gamePhase === 'REDOUBLING') {
+      withHarness(host, () => host.context().executeDeclineRedouble());
+      await clock.advance(1800);
+    }
+    await until(() => host.state().gamePhase === 'PLAYING', 'single-player play');
+    withHarness(host, () => host.context().executeToggleConcede());
+    await until(() => host.context().botConcedeResponse?.includes('wants to play on'), 'explicit bot response');
+    assert.equal(host.state().gamePhase, 'PLAYING');
+    assert.deepEqual(host.state().concedeVotes, [0]);
+    withHarness(host, () => host.context().executeToggleConcede());
+    await until(() => host.state().concedeVotes.length === 0, 'offer withdrawn');
+    assert.equal(host.context().botConcedeResponse, null);
+    assert.equal(broker.packets.length, 0);
   } finally { cleanup(); }
 });

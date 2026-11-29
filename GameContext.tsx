@@ -68,6 +68,7 @@ export interface GameContextValue {
   canConcede: boolean;
   iOfferedToConcede: boolean;
   partnerOfferedToConcede: boolean;
+  botConcedeResponse: string | null;
 
   // Positional players
   topPlayer: number;

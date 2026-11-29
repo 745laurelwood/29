@@ -72,6 +72,7 @@ export function cleanup() {
   for (const client of broker.clients) client.connected = false;
   broker.clients.clear();
   broker.packets.length = 0;
+  broker.dropNextHello = 0;
   timers.clear();
   harnesses.length = 0;
   Date.now = nativeDateNow;
@@ -192,7 +193,9 @@ class FakeClient {
   emit(event, ...args) { owners.run(this.owner, () => { for (const handler of this.handlers.get(event) ?? []) handler(...args); }); }
   subscribe(topic, callback) { for (const name of Array.isArray(topic) ? topic : [topic]) this.topics.add(name); queueMicrotask(() => owners.run(this.owner, () => callback?.(null))); }
   publish(topic, payload) {
-    broker.packets.push({ topic, payload: JSON.parse(payload) });
+    const packet = JSON.parse(payload);
+    broker.packets.push({ topic, payload: packet });
+    if (packet.kind === 'hello' && broker.dropNextHello > 0) { broker.dropNextHello--; return; }
     for (const recipient of broker.clients) if (recipient.connected && recipient.topics.has(topic)) {
       queueMicrotask(() => recipient.emit('message', topic, Buffer.from(payload)));
     }
@@ -202,7 +205,7 @@ class FakeClient {
 }
 
 export const broker = {
-  clients: new Set(), packets: [],
+  clients: new Set(), packets: [], dropNextHello: 0,
   connect() { const client = new FakeClient(owners.getStore()); broker.clients.add(client); queueMicrotask(() => client.emit('connect')); return client; },
 };
 

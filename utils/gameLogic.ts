@@ -142,3 +142,15 @@ export function bidderAlreadyHome(state: GameState): boolean {
     .reduce((sum, p) => sum + cardPoints(p.capturedCards), 0);
   return bidderPoints >= state.bidValue + state.bidAdjustment;
 }
+
+/** A live-round bot refuses now; the standing offer can still be accepted later. */
+export function getBotConcedeResponse(state: GameState, offerer: number): string | null {
+  if (state.gamePhase !== 'PLAYING' || !state.concedeVotes.includes(offerer) || state.bidWinner < 0) return null;
+  const player = state.players[offerer];
+  const partner = player && state.players.find(p => p.team === player.team && p.id !== offerer);
+  if (!partner || partner.isHuman || state.concedeVotes.includes(partner.id)) return null;
+  const bidder = state.players[state.bidWinner];
+  if (!bidder) return null;
+  const decided = partner.team === bidder.team ? !bidderCanStillMakeIt(state) : bidderAlreadyHome(state);
+  return decided ? null : `${partner.name} wants to play on`;
+}

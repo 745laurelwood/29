@@ -866,7 +866,7 @@ function endRound(state: GameState): GameState {
 
   // Last-trick bonus
   const lastWinnerIdx = state.lastTrickWinner;
-  if (lastWinnerIdx >= 0) {
+  if (lastWinnerIdx >= 0 && state.completedTricks.length === NUM_TRICKS) {
     const lastTeam = state.players[lastWinnerIdx].team;
     teamCardPoints[lastTeam] += LAST_TRICK_POINT;
   }

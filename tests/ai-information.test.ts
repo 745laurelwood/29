@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { aiChooseCard } from '../App';
+import { describe, expect, it, vi } from 'vitest';
+import { aiChooseCard, aiChooseBid } from '../App';
 import { makeEmptyPlayer } from '../gameReducer';
 import { Suit } from '../types';
 import { cardFromId } from '../utils/deck';
@@ -18,6 +18,18 @@ const choose = (trump: Suit, revealed = false, bidder = 0) => aiChooseCard(
 );
 
 describe('the information available to a computer player', () => {
+  it('occasionally jumps a bid while respecting its estimate and matching priority', () => {
+    const jacks = ['S-11', 'H-11', 'C-11', 'D-11'].map(card);
+    const random = vi.spyOn(Math, 'random');
+    try {
+      random.mockReturnValue(0);
+      expect(aiChooseBid(jacks, null, false)).toBe(17);
+      expect(aiChooseBid(jacks, 22, true)).toBe(22);
+      expect(aiChooseBid(jacks, 22, false)).toBe('PASS');
+      random.mockReturnValue(0.99);
+      expect(aiChooseBid(jacks, null, false)).toBe(16);
+    } finally { random.mockRestore(); }
+  });
   it('makes the same discard for a defender for every indistinguishable hidden trump', () => {
     const choices = Object.values(Suit).map(trump => choose(trump)?.id);
     expect(choices).toEqual(Object.values(Suit).map(() => 'S-11'));

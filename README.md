@@ -109,6 +109,10 @@ At any point during play, a side may give up the round. It takes **both** of the
 
 The round is then scored as a loss for the side that gave up, at whatever stake was already agreed. A doubled round given up still costs double. No sweep bonus applies, since nobody swept anything.
 
+A computer partner says that it wants to play on while the contract is still
+live. The offer stays withdrawable, and the computer can agree later once its
+side's loss is decided by the captured points.
+
 A team wins the match by reaching **±6 game points**.
 
 ## Run locally

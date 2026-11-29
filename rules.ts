@@ -140,7 +140,7 @@ POINTS: J = 3, 9 = 2, A = 1, 10 = 1, K = Q = 8 = 7 = 0. Plus +1 to the winner of
 
 DEAL: 4 cards each. Once the bid, the trump choice and the stakes are all settled, 4 more cards each.
 
-BIDDING: Each player in turn (starting next to dealer) may bid (${MIN_BID}–${MAX_BID}) or pass. Each bid must exceed the previous. A pass is permanent. If everyone passes, the dealer is forced to bid ${DEFAULT_DEALER_BID}. The highest bidder chooses the trump suit (secretly).
+BIDDING: Each player in turn (starting next to dealer) may bid (${MIN_BID}–${MAX_BID}) or pass. A challenger must raise; the player they outbid may match or raise, retaining priority while the pair contests until one passes. A pass is permanent. If everyone passes, the dealer is forced to bid ${DEFAULT_DEALER_BID}. The highest bidder chooses the trump suit (secretly).
 
 SEVENTH CARD: instead of naming a suit, the bid winner may call "seventh card". The deal is completed once the stakes are settled, and the suit of the ${SEVENTH_CARD_INDEX + 1}th card in their hand becomes trump, whatever it is. They are shown that card once; it stays hidden from everyone else until trump is revealed, at which point it is turned face up and every player can see which card it was. It stays in their hand but cannot be played while trump is still hidden — if it becomes their only otherwise-legal card, they must reveal trump first.
 
@@ -148,7 +148,7 @@ DOUBLE: with trump set and before the last 4 cards are dealt, either defender ma
 
 REDOUBLE: answering a double, either member of the bidding team (the bid winner or their partner) may redouble, taking the round's game-point change to x${REDOUBLE_MULTIPLIER}. Whoever redoubles first commits the team; the window closes once both have declined. Both stakes decisions are made on the first four cards, with trump chosen but not shown.
 
-PLAY: The bid winner leads the first trick. Players must follow suit if possible. If not, they may request the trump to be revealed (then play trump or any card), otherwise play any card. Once trump is revealed, highest trump wins the trick; else highest card of the led suit wins.
+PLAY: The bid winner leads the first trick. Players must follow suit if possible. If not, they may play any card or request trump to be revealed; the asker must then play a trump if they hold one. Once trump is revealed, highest trump wins the trick; else highest card of the led suit wins.
 
 ROYALS: If a player holds both K and Q of the trump suit at the moment trump is revealed, they may declare Royals. If they are on the bidder's team, the team's bid drops by ${ROYALS_ADJUSTMENT}; if on the opposing team, the bid rises by ${ROYALS_ADJUSTMENT}. Adjusted bid stays within [${MIN_BID}, ${MAX_BID}].
 
