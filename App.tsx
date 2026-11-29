@@ -320,6 +320,8 @@ export default function App() {
   useEffect(() => {
     handleDataRef.current = (verified: { peerId: string; payload: any }) => {
       const s = stateRef.current;
+      // Commit a seat or action before accepting another authenticated message.
+      const commit = (action: Action) => flushSync(() => dispatch(action));
       const peer = verified.peerId;
       const data = verified.payload;
       if (!s.roomId || !data || typeof data.type !== 'string') return;
@@ -332,7 +334,7 @@ export default function App() {
         const recon = s.players.findIndex(p => p.peerId === peer && p.isHuman);
         if (recon !== -1) {
           const players = s.players.map((p, i) => i === recon ? { ...p, isOnline: true } : p);
-          dispatch({ type: 'UPDATE_PLAYERS', payload: players });
+          commit({ type: 'UPDATE_PLAYERS', payload: players });
           sendToPeer(peer, { type: 'JOIN_ACCEPTED', role: 'player', playerIndex: recon });
           broadcastState({ ...s, players });
           return;
@@ -350,14 +352,14 @@ export default function App() {
           if (slot !== -1) {
             const players = s.players.map((p, i) => i === slot
               ? { ...p, name, isHuman: true, peerId: peer, isOnline: true } : p);
-            dispatch({ type: 'UPDATE_PLAYERS', payload: players });
+            commit({ type: 'UPDATE_PLAYERS', payload: players });
             sendToPeer(peer, { type: 'JOIN_ACCEPTED', role: 'player', playerIndex: slot });
             broadcastState({ ...s, players }); return;
           }
           sendToPeer(peer, { type: 'JOIN_REJECTED', reason: 'LOBBY_FULL' }); return;
         }
         const spectator: Spectator = { name, peerId: peer };
-        dispatch({ type: 'ADD_SPECTATOR', payload: spectator });
+        commit({ type: 'ADD_SPECTATOR', payload: spectator });
         sendToPeer(peer, { type: 'JOIN_ACCEPTED', role: 'spectator' });
         broadcastState({ ...s, spectators: [...specs, spectator] });
         return;
@@ -369,19 +371,19 @@ export default function App() {
           if (isOrchestratingRef.current) return;
           publishMoveAnnounce(action.payload);
           void executeOrchestratedPlay(action.payload);
-        } else dispatch(action);
+        } else commit(action);
         return;
       }
       if (data.type === 'PLAYER_LEAVE') {
         if ((s.spectators ?? []).some(p => p.peerId === peer)) {
-          dispatch({ type: 'REMOVE_SPECTATOR', payload: { peerId: peer } }); return;
+          commit({ type: 'REMOVE_SPECTATOR', payload: { peerId: peer } }); return;
         }
         const seat = s.players.findIndex(p => p.peerId === peer && p.isHuman && p.id !== 0);
         if (seat < 0) return;
         if (s.gamePhase === 'LOBBY') {
-          dispatch({ type: 'UPDATE_PLAYERS', payload: s.players.map((p, i) => i === seat
+          commit({ type: 'UPDATE_PLAYERS', payload: s.players.map((p, i) => i === seat
             ? makeEmptyPlayer(i, EMPTY_SLOT_NAME, false) : p) });
-        } else dispatch({ type: 'SET_PLAYER_OFFLINE', payload: { peerId: peer } });
+        } else commit({ type: 'SET_PLAYER_OFFLINE', payload: { peerId: peer } });
       }
     };
   });
