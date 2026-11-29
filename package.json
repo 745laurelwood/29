@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:app": "node --test scripts/test-app.mjs"
   },
   "dependencies": {
     "@laurelwood/card-class": "github:745laurelwood/card-class#v0.5.0",

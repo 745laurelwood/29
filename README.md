@@ -2,6 +2,17 @@
 
 A web-based version of **29**, the classic 4-player partnership trick-taking card game. Play against AI opponents or with friends in a shared room.
 
+To play with friends, the host copies the full room invitation and sends it to
+the other players. Paste the invitation into **Room invitation** to join; a bare
+room code is insufficient. Invitations pin the host's public key, so share them
+through a channel where you know who sent them.
+
+Multiplayer messages are encrypted separately between the host and each player
+or spectator. Players receive their own hand; other hands and the undealt deck
+stay with the host. Spectators receive public cards only. The host is trusted to
+run the game and knows the full deal. Reconnecting uses the identity saved in
+this browser; rooms saved before this connection format require a new invitation.
+
 ## Rules
 
 ### Players and cards

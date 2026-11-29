@@ -61,7 +61,8 @@ export const canFollowSuit = (hand: Card[], suit: Suit): boolean =>
 
 /** Only the current player may ask while void, or to free a forced seventh card. */
 export const canRevealTrump = (state: GameState, playerIndex: number): boolean => {
-  if (state.gamePhase !== 'PLAYING' || state.trumpRevealed || !state.trumpSuit) return false;
+  // A redacted client knows trump is set in PLAYING without knowing its suit.
+  if (state.gamePhase !== 'PLAYING' || state.trumpRevealed) return false;
   if (state.currentTurn !== playerIndex || state.currentTrick.length >= NUM_PLAYERS) return false;
   const player = state.players[playerIndex];
   if (!player || player.hand.length === 0) return false;

@@ -13,6 +13,7 @@ interface LobbyProps {
   isMultiplayer: boolean;
   isHost: boolean;
   peerId: string;
+  invite: string;
   myIndex: number;
   playerName: string;
   setPlayerName: (n: string) => void;
@@ -31,7 +32,7 @@ interface LobbyProps {
 }
 
 export const Lobby: React.FC<LobbyProps> = ({
-  state, isMultiplayer, isHost, peerId, myIndex,
+  state, isMultiplayer, isHost, peerId, invite, myIndex,
   playerName, setPlayerName,
   joinId, setJoinId,
   savedSession, setSavedSession,
@@ -78,9 +79,9 @@ export const Lobby: React.FC<LobbyProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Room ID"
+                placeholder="Room invitation"
                 value={joinId}
-                onChange={e => setJoinId(e.target.value.toUpperCase())}
+                onChange={e => setJoinId(e.target.value)}
                 className="flex-1 rounded-xl px-4 py-3 text-center focus:outline-none font-semibold transition-all"
                 style={lobbyInputStyle}
               />
@@ -122,13 +123,13 @@ export const Lobby: React.FC<LobbyProps> = ({
         <LobbyPanel wide heading="Lobby">
           {isHost && (
             <div className="mb-5 p-4 rounded-xl text-center" style={{ background: 'var(--bg-1)', border: '1px solid var(--line)' }}>
-              <p className="text-xs mb-1" style={{ color: 'var(--dim)' }}>Share this Room ID with friends:</p>
+              <p className="text-xs mb-1" style={{ color: 'var(--dim)' }}>Share this invitation with friends:</p>
               <p
-                className="text-xl sm:text-2xl font-mono tracking-widest select-all cursor-pointer hover:brightness-110"
+                className="text-xs font-mono break-all select-all cursor-pointer hover:brightness-110"
                 style={{ color: 'var(--accent)' }}
-                onClick={() => navigator.clipboard.writeText(peerId)}
+                onClick={() => navigator.clipboard.writeText(invite)}
               >
-                {peerId}
+                {invite}
               </p>
             </div>
           )}

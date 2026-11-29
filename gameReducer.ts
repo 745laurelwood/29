@@ -591,6 +591,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     }
 
     case 'REVEAL_TRUMP': {
+      if (!state.trumpSuit) return state;
       if (!canRevealTrump(state, action.payload.playerIndex)) return state;
       const asker = state.players[action.payload.playerIndex];
       const suitName = SUIT_NAMES[state.trumpSuit];
